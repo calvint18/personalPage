@@ -1,0 +1,123 @@
+name: auto-merge
+
+# Basic CI + auto-merge for every PR in this repo.
+#
+# 1. "check" builds and tests whatever this repo is:
+#      Node (package.json): install, build, test (if real scripts exist)
+#      C/C++ (CMakeLists.txt or Makefile): build, run ctest
+#      Python: byte-compile everything, run pytest if there are tests
+#      Plain JS: syntax-check every .js file
+#      Anything else: nothing to build, passes
+# 2. "merge" waits for every other check on the PR to finish, and merges
+#    the PR if all of them passed.
+#
+# Skipped: drafts, PRs from forks, and PRs with the "hold" label.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review, unlabeled]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+  statuses: read
+
+concurrency:
+  group: auto-merge-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Node
+        if: hashFiles('package.json') != ''
+        run: |
+          set -e
+          if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+          has() { node -e "const s=require('./package.json').scripts||{};process.exit(s['$1']&&!/no test specified/.test(s['$1'])?0:1)"; }
+          if has typecheck; then npm run typecheck; fi
+          if has build; then npm run build; fi
+          if has test; then CI=true npm test; fi
+
+      - name: C/C++ (CMake)
+        if: hashFiles('CMakeLists.txt') != ''
+        run: |
+          set -e
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j
+          if [ -f build/CTestTestfile.cmake ]; then ctest --test-dir build --output-on-failure; fi
+
+      - name: C/C++ (Makefile)
+        if: hashFiles('CMakeLists.txt') == '' && hashFiles('Makefile') != ''
+        run: make
+
+      - name: Python
+        if: hashFiles('**/*.py') != '' && hashFiles('package.json') == ''
+        run: |
+          set -e
+          python3 -m compileall -q .
+          if ls **/test_*.py test_*.py tests 2>/dev/null | grep -q .; then
+            pip install -q pytest
+            [ -f requirements.txt ] && pip install -q -r requirements.txt || true
+            python3 -m pytest -q
+          fi
+
+      - name: Plain JavaScript
+        if: hashFiles('**/*.js') != '' && hashFiles('package.json') == ''
+        run: |
+          set -e
+          find . -name '*.js' -not -path './node_modules/*' -not -path './.git/*' -print0 \
+            | xargs -0 -n1 node --check
+
+      - run: echo "Checks done"
+
+  merge:
+    needs: check
+    if: >
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !contains(github.event.pull_request.labels.*.name, 'hold')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN || secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      SHA: ${{ github.event.pull_request.head.sha }}
+      HEAD: ${{ github.event.pull_request.head.ref }}
+    steps:
+      - name: Wait for every other check, then merge
+        run: |
+          set -euo pipefail
+          # Wait up to 55 minutes for the PR's other checks (from other workflows).
+          for i in $(seq 1 110); do
+            CHECKS=$(gh api --paginate "repos/$REPO/commits/$SHA/check-runs?per_page=100" \
+              --jq '.check_runs[] | select(.name != "merge") | {name, status, conclusion}' | jq -s .)
+            PENDING=$(jq '[.[] | select(.status != "completed")] | length' <<<"$CHECKS")
+            [ "$PENDING" -eq 0 ] && break
+            echo "$PENDING check(s) still running..."; sleep 30
+          done
+          [ "$PENDING" -eq 0 ] || { echo "::warning::Checks still running after 55 min; not merging"; exit 0; }
+
+          FAILED=$(jq -r '[.[] | select(.conclusion | IN("success","skipped","neutral") | not) | .name] | join(", ")' <<<"$CHECKS")
+          [ -z "$FAILED" ] || { echo "::warning::Not merging: failed checks: $FAILED"; exit 0; }
+
+          read -r CSTATE CCOUNT <<<"$(gh api "repos/$REPO/commits/$SHA/status" --jq '.state + " " + (.total_count|tostring)')"
+          if [ "$CCOUNT" -gt 0 ] && [ "$CSTATE" != "success" ]; then
+            echo "::warning::Not merging: commit status is $CSTATE"; exit 0
+          fi
+
+          case " main master test preview gh-pages " in
+            *" $HEAD "*) HOW="--merge" ;;
+            *)           HOW="--squash --delete-branch" ;;
+          esac
+          # shellcheck disable=SC2086
+          gh pr merge "$PR" --repo "$REPO" $HOW --match-head-commit "$SHA" \
+            || echo "::warning::Could not merge #$PR (conflicts or it changed)"
