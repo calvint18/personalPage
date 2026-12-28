@@ -49,9 +49,9 @@ export const PROJECTS: Project[] = [
   },
   {
     slug: 'trade-management',
-    title: 'Trade Management',
+    title: 'Filters Faster',
     when: 'Since April 2026.',
-    summary: 'Scheduling, routing and invoicing software for Filters Faster, the HVAC company I co-founded.',
+    summary: 'Trade Management, the scheduling, routing and invoicing software I built for the HVAC company I co-founded.',
     built: 'TypeScript, Next.js, PostgreSQL, Stripe, Twilio',
     links: [],
     sections: [
@@ -88,13 +88,6 @@ export const PROJECTS: Project[] = [
       { heading: 'Where it stands', text: 'The foundation closed in May 2026.' },
     ],
   },
-]
-
-export const JOBS = [
-  { when: 'From August 2027', role: 'Software developer, full-time', place: 'IBM', text: 'Returning after my internship.' },
-  { when: 'Summer 2026', role: 'Software developer intern, Guardium Data Protection', place: 'IBM', text: 'Built a dashboard that shows the health of Guardium’s long-term store of audit data in one place, planned for release in Q4 2026. Also built the check that flags files lost between export and ingestion.' },
-  { when: 'Summer 2025', role: 'Software developer intern', place: 'Cavicchio Greenhouses', text: 'Built Price Center, the company’s pricing tool, and cut its response time from 9.0 to 0.4 seconds.' },
-  { when: '2025 to 2026', role: 'Learning assistant, data structures', place: 'Bowdoin College', text: 'Helped students in labs and office hours.' },
 ]
 
 export const SMALLER = [

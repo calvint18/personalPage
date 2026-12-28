@@ -101,10 +101,10 @@ export default function SwarmDemo() {
   return (
     <div className="demo swarm" ref={root}>
       <div className="lanes">{show('Chunks in turn', view.turn)}{show('Chunks on request', view.pull)}</div>
-      <p className="ask">Eight sellers, fastest first. Select one to crash it.</p>
+      <p className="ask">Eight people share the file, fastest first. Select one to crash it.</p>
       <div className="sellers">
         {SPEEDS.map((_, i) => (
-          <button key={i} type="button" aria-pressed={!up[i]} aria-label={`Seller ${i + 1}, ${up[i] ? 'working' : 'crashed'}`} disabled={finished || (up[i] && alive <= 4)} onClick={() => setUp(up.map((u, j) => (j === i ? !u : u)))}>{i + 1}</button>
+          <button key={i} type="button" aria-pressed={!up[i]} aria-label={`Peer ${i + 1}, ${up[i] ? 'working' : 'crashed'}`} disabled={finished || (up[i] && alive <= 4)} onClick={() => setUp(up.map((u, j) => (j === i ? !u : u)))}>{i + 1}</button>
         ))}
         <button type="button" className="btn" onClick={again}>{view.time ? 'Download again' : 'Download'}</button>
       </div>
