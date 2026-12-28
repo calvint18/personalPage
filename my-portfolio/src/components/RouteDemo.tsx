@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { H, length, newDay, solve, W, type Point } from '../lib/route'
+import { H, improvableDay, length, newDay, solve, W, type Point } from '../lib/route'
 
 export default function RouteDemo() {
   const [day, setDay] = useState(() => solve(newDay(76)))
@@ -45,9 +45,9 @@ export default function RouteDemo() {
       </svg>
       <div className="demo-foot">
         <p>The quick route is {over(day.versions[0])} longer than the best possible. {shown < last ? 'Improving it.' : `The improved one is ${over(order) === '0.0%' ? 'the best possible' : `${over(order)} longer`}.`}</p>
-        <button type="button" className="btn" onClick={() => { setDay(solve(newDay(Math.floor(Math.random() * 1e9)))); setShown(0) }}>New stops</button>
+        <button type="button" className="btn" onClick={() => { setDay(improvableDay()); setShown(0) }}>New stops</button>
       </div>
-      <p className="note">Drag a stop to replan. This demo leaves out arrival windows.</p>
+      <p className="note">Drag a stop to replan. This demo leaves out arrival windows and skips days where the quick route is already good.</p>
     </div>
   )
 }

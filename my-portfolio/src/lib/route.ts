@@ -77,3 +77,14 @@ function shortest(pts: Point[]) {
 }
 
 export const solve = (pts: Point[]) => ({ pts, versions: plan(pts), exact: shortest(pts) })
+
+// A day whose quick route is clearly worse than the improved one, so that there
+// is always something to watch.
+export function improvableDay() {
+  for (;;) {
+    const day = solve(newDay(Math.floor(Math.random() * 1e9)))
+    const quick = length(day.pts, day.versions[0])
+    const improved = length(day.pts, day.versions[day.versions.length - 1])
+    if (day.versions.length > 2 && quick > improved * 1.08) return day
+  }
+}
