@@ -1,0 +1,90 @@
+/* Shared demo parts. Each design sets the colours. */
+:root { --file: #0a6b4f; --money: #e08a00; --copy: #7fbfa9; --empty: #dcebf5; --panel: #fff; }
+.say { font-weight: 650; min-height: 3em; display: flex; align-items: center; max-width: none; }
+.film-steps { list-style: none; padding: 0; margin: 0; }
+.film-steps button { all: unset; cursor: pointer; }
+.film-steps button:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.bar { display: block; height: 5px; background: color-mix(in srgb, currentColor 18%, transparent); overflow: hidden; }
+.bar i { display: block; height: 100%; background: currentColor; transform-origin: left; }
+.market svg, .collectors svg { display: block; width: 100%; font-size: 21px; }
+.market svg { aspect-ratio: 600 / 400; }
+.collectors svg { font-size: 19px; overflow: visible; }
+.market text, .collectors text { fill: var(--ink); }
+.market text[fill='#fff'], .collectors text[fill='#fff'] { fill: #fff; }
+.collectors text[fill='var(--money)'] { fill: var(--money); }
+.ledger { border-top: 3px solid var(--ink); padding-top: 12px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 28px; font-variant-numeric: tabular-nums; }
+.ledger dl { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 0; }
+.ledger dl > div { display: flex; gap: 8px; }
+.ledger dt { font-weight: 450; } .ledger dd { margin: 0; font-weight: 750; }
+.film canvas { display: block; width: 100%; height: 100%; }
+.lane i { transition: none; }
+.motion { position: fixed; right: 6px; bottom: 6px; z-index: 5; border: 2px solid #fff; padding: 10px; width: 40px; height: 40px; background: var(--ink); color: #fff; cursor: pointer; }
+.motion:hover { background: #fff; color: var(--ink); border-color: var(--ink); }
+.motion svg { display: block; width: 100%; }
+
+.day { display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, 250px); gap: 14px 22px; }
+.map svg { display: block; width: 100%; background: var(--panel); }
+.roads path { fill: none; stroke: color-mix(in srgb, var(--ink) 9%, transparent); stroke-width: 9; }
+.map .route { fill: none; stroke: var(--file); stroke-width: 5; stroke-linejoin: round; }
+.map circle { fill: #fff; stroke: var(--ink); stroke-width: 3; } .map circle.done { fill: var(--file); }
+.map text { fill: var(--ink); } .map text.on-done { fill: #fff; }
+.depot { fill: var(--ink); }
+.van path:first-child { fill: var(--money); stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
+.day .van circle { fill: var(--ink); stroke: #fff; stroke-width: 2; }
+.day .phone { grid-row: span 2; height: auto; min-height: 430px; font-size: 1rem; line-height: 1.4; }
+.day .phone .text { background: var(--empty); }
+.signature .pen { stroke-width: 3; }
+.board { grid-template-columns: repeat(3, 1fr); margin: 0; gap: 14px; }
+.board > div { border-top: 3px solid var(--ink); padding-top: 8px; }
+.board dt { font-weight: 450; } .board dd { margin: 0; font-weight: 750; font-size: 1.2rem; }
+.events { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; font-variant-numeric: tabular-nums; font-size: 0.92rem; line-height: 1.3; font-weight: 600; }
+.events li { background: var(--ink); color: #fff; padding: 8px 9px; transition: opacity 0.15s; }
+.events li span { display: block; font-weight: 450; }
+.events .last { background: var(--file); }
+.events .later { background: color-mix(in srgb, var(--ink) 12%, transparent); color: color-mix(in srgb, var(--ink) 60%, transparent); }
+
+/* Home: a full-width band of colour for each project */
+.band { padding-block: clamp(56px, 8vh, 96px); }
+.band.white { background: #fff; } .band.ice { background: var(--ice); } .band.amber { background: #ffd48f; } .band.spruce { background: var(--spruce); color: #fff; }
+.band.ice, .band.amber { --empty: #fff; }
+.band.ice { --copy: #6fb39b; }
+.band.amber { --money: #ffb02e; }
+.band header { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px clamp(28px, 5vw, 80px); align-items: end; margin-bottom: 30px; }
+.band header > div { display: grid; gap: 10px; }
+.band h2 { font-size: clamp(2rem, 4.1vw, 3.5rem); max-width: 17ch; }
+.bands .film { display: grid; grid-template-columns: minmax(270px, 1fr) minmax(0, 2.1fr); gap: 28px clamp(28px, 4vw, 64px); align-items: center; }
+.bands .film-stage { grid-column: 2; grid-row: 1; }
+.bands .film:has(canvas) .film-stage { height: min(62vh, 560px); }
+.bands .film-steps { display: grid; gap: 22px; }
+.bands .film-steps li { display: grid; gap: 8px; color: var(--soft); }
+.bands .film-steps .now { color: var(--ink); }
+.bands .film-steps h3 { font-size: 1.35rem; }
+.bands .film-steps p { font-size: 1rem; line-height: 1.45; }
+.bands .faster { margin-top: 64px; grid-template-columns: 1fr 2.1fr; }
+.bands .faster .demo { background: #fff; --empty: var(--ice); } .bands .faster .chunks i:not(.got) { background: var(--ice); }
+.bands .collectors { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(220px, 1fr); gap: 20px clamp(28px, 4vw, 64px); align-items: center; }
+.bands .collectors .say { font-size: 1.5rem; line-height: 1.25; min-height: 7em; }
+.split { display: grid; grid-template-columns: 1fr 1.35fr; gap: 28px clamp(28px, 5vw, 80px); align-items: center; }
+.split.flip { grid-template-columns: 1.35fr 1fr; }
+.split > div { display: grid; gap: 18px; }
+.split h2 { font-size: clamp(1.8rem, 3.2vw, 2.7rem); }
+.spruce .lane div { background: rgb(255 255 255 / 0.16); } .spruce .lane i { background: var(--buy); }
+.spruce .race { margin-top: 4px; }
+.bands .smaller { padding-block: 64px 0; }
+.about-grid { display: grid; grid-template-columns: minmax(200px, 0.8fr) 1.3fr 1fr; gap: 28px clamp(28px, 4vw, 64px); align-items: start; }
+.about-grid img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 30%; display: block; }
+.about-grid > div { display: grid; gap: 16px; }
+.about-grid dl { grid-template-columns: 1fr; margin: 6px 0 0; gap: 16px; }
+
+@media (max-width: 1000px) {
+  .band header, .bands .film, .bands .collectors, .split, .split.flip, .bands .faster, .about-grid { grid-template-columns: minmax(0, 1fr); }
+  .bands .film-stage { grid-column: 1; }
+  .bands .collectors .say { min-height: 4em; font-size: 1.2rem; }
+  .about-grid img { max-height: 460px; }
+}
+@media (max-width: 640px) {
+  .day { grid-template-columns: minmax(0, 1fr); }
+  .day .phone { height: auto; min-height: 400px; order: 2; grid-row: auto; } .events { order: 3; grid-template-columns: repeat(4, 1fr); }
+  .bands .film:has(canvas) .film-stage { height: 380px; }
+}
+

@@ -1,16 +1,18 @@
-import { useState } from 'react'
+import { useRef } from 'react'
+import { useFilm } from '../lib/film'
 
-// Plays the old and new load times at their real length.
+// The old and new load times at their real length, over and over.
+const LENGTHS = [11]
 export default function LoadRace() {
-  const [run, setRun] = useState(0)
+  const root = useRef<HTMLDivElement>(null)
+  const { t } = useFilm(root, LENGTHS)
   return (
-    <div className="race">
-      <button type="button" className="btn solid" onClick={() => setRun(run + 1)}>{run ? 'Load again' : 'Feel the difference'}</button>
-      {[['Before', 9.0], ['After', 0.4]].map(([name, seconds]) => (
+    <div className="race" ref={root}>
+      {([['Before', 9.0], ['After', 0.4]] as const).map(([name, seconds]) => (
         <div className="lane" key={name}>
           <span>{name}</span>
-          <div><i key={run} className={run ? 'go' : ''} style={{ animationDuration: `${seconds}s` }} /></div>
-          <span>{(seconds as number).toFixed(1)} s</span>
+          <div><i style={{ transform: `scaleX(${Math.min(1, t / seconds)})` }} /></div>
+          <span>{Math.min(t, seconds).toFixed(1)} s</span>
         </div>
       ))}
     </div>

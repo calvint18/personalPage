@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useMoving, useSeen } from '../lib/film'
 
 // A small simulation of the two ways to share out a download. Sellers have
 // different speeds, and any of them can be crashed while it runs.
@@ -64,17 +65,11 @@ export default function SwarmDemo() {
   const run = useRef<ReturnType<typeof start>>(null)
   const [view, setView] = useState(start)
   const [up, setUp] = useState(() => SPEEDS.map(() => true))
-  const [seen, setSeen] = useState(false)
-  const [playing, setPlaying] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const seen = useSeen(root), moving = useMoving()
   const finished = view.turn.done > 0 && view.pull.done > 0
 
   useEffect(() => {
-    const o = new IntersectionObserver(([e]) => setSeen(e.isIntersecting), { threshold: 0.6 })
-    o.observe(root.current!)
-    return () => o.disconnect()
-  }, [])
-  useEffect(() => {
-    if (!seen || !playing || finished) return
+    if (!seen || !moving || finished) return
     const t = setInterval(() => {
       const r = (run.current ??= start())
       r.time += TICK
@@ -83,14 +78,19 @@ export default function SwarmDemo() {
       setView({ ...r })
     }, TICK * 1000)
     return () => clearInterval(t)
-  }, [seen, playing, finished, up])
+  }, [seen, moving, finished, up])
 
-  function again() {
-    run.current = start()
-    setView(run.current)
-    setUp(SPEEDS.map(() => true))
-    setPlaying(true)
-  }
+  // Always downloading: a moment after both finish, everyone recovers and it starts over.
+  useEffect(() => {
+    if (!finished || !moving) return
+    const t = setTimeout(() => {
+      run.current = start()
+      setView(run.current)
+      setUp(SPEEDS.map(() => true))
+    }, 2600)
+    return () => clearTimeout(t)
+  }, [finished, moving])
+
   const alive = up.filter(Boolean).length
   const show = (name: string, l: Lane) => (
     <div>
@@ -106,7 +106,6 @@ export default function SwarmDemo() {
         {SPEEDS.map((_, i) => (
           <button key={i} type="button" aria-pressed={!up[i]} aria-label={`Peer ${i + 1}, ${up[i] ? 'working' : 'crashed'}`} disabled={finished || (up[i] && alive <= 4)} onClick={() => setUp(up.map((u, j) => (j === i ? !u : u)))}>{i + 1}</button>
         ))}
-        <button type="button" className="btn" onClick={again}>{view.time ? 'Download again' : 'Download'}</button>
       </div>
       <p className="note">A small simulation of the idea. The real system was measured on AWS.</p>
     </div>

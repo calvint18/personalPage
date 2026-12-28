@@ -37,14 +37,14 @@ export const PROJECTS: Project[] = [
   {
     slug: 'marketplace',
     title: 'Peer-to-peer marketplace',
-    when: 'November to December 2026. Course project for Distributed Systems, in a team of three.',
+    when: 'November to December 2026. Built for my Distributed Systems course.',
     summary: 'Buyers download a file in pieces from every seller at once, and a bank pays each seller for each piece.',
     built: 'Python, gRPC, AWS',
     links: [],
     sections: [
-      { heading: 'What it does', text: 'It works like BitTorrent with payment. A buyer pulls chunks in parallel from everyone who has the file, and signed receipts tell the bank whom to pay. We ran it on 64 AWS machines in 32 cities.' },
+      { heading: 'What it does', text: 'It works like BitTorrent with payment. A buyer pulls chunks in parallel from everyone who has the file, and signed receipts tell the bank whom to pay. I ran it on 64 AWS machines in 32 cities.' },
       { heading: 'Faster downloads', text: 'Buyers ask for the next chunk whenever a seller is free, and near the end they ask several sellers for the last ones. Over 2,729 matched downloads, that took 36% less time than handing out chunks in turn. Every download finished, even with 4 of 8 sellers crashed, frozen, slow or sending bad data.' },
-      { heading: 'A bank that survives a crash', text: 'The bank copies its log to a spare, which takes over in 0.9 seconds without losing a confirmed sale. A test that froze the main bank showed that both could act at once. We fixed that, and the test now guards against it.' },
+      { heading: 'A bank that survives a crash', text: 'The bank copies its log to a second machine, and a watchdog on a third checks the bank ten times a second. After five misses it starts a spare from the copy, in about 0.9 seconds, without losing a confirmed sale. A test that froze the bank showed that both could act at once. I fixed that, and a test now guards against it.' },
     ],
   },
   {

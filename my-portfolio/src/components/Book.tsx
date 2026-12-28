@@ -27,7 +27,7 @@ export default function Book() {
   const scale = useRef(0)
   const order = useRef<{ sell: boolean; price: number } | null>(null)
   const pointer = useRef<{ x: number; y: number } | null>(null)
-  const [playing, setPlaying] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [playing, setPlaying] = useState(true)
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
   const [say, setSay] = useState('Select a price to join the line there with 100 shares.')
 

@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import Contact from './components/Contact'
-import Home from './components/Home'
+import HomeBands from './components/HomeBands'
+import Motion from './components/Motion'
 import ProjectPage from './components/ProjectPage'
 import { PROJECTS } from './data'
 import Link from './components/Link'
@@ -15,10 +16,11 @@ export default function App() {
   }, [home, project])
   return (
     <>
-      {home ? <Home /> : project ? <ProjectPage key={project.slug} project={project} /> : (
+      {home ? <HomeBands /> : project ? <ProjectPage key={project.slug} project={project} /> : (
         <main className="page"><div className="wrap"><h1 tabIndex={-1}>There is no page here</h1><p className="lede"><Link href="/">Go to the home page</Link></p></div></main>
       )}
       <Contact />
+      <Motion />
     </>
   )
 }
