@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live order book</title>
+<meta name="claude:search" content="A live simulated stock market where simple bots trade through a real C++ order book running in the page. Watch orders queue at each price, send bad news, remove the market makers, hold an auction, or place an order and see it move up the line. White and black trading screen with one colour per bot. Also known as a matching engine demo or market simulator.">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..112,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#000,#f4f4f4);--dim:light-dark(#555,#b5b5b5);--line:light-dark(#e4e4e4,#2a2a2a);
+--t1:light-dark(#257de0,#338ced);--t2:light-dark(#f47230,#e76624);--t3:light-dark(#00b894,#00a888);--t4:light-dark(#f2a600,#d28e05);--t5:light-dark(#ee7fac,#e24d8b);--t6:light-dark(#008a17,#0aac23);--t7:light-dark(#6a4ce2,#9887ef)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,Helvetica,Arial,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:24px max(16px,3vw) 56px}
+header{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(32px,4.6vw,46px);line-height:1.05;margin:0 0 6px;font-weight:800;font-stretch:112%}
+h2{font-size:22px;line-height:1.15;margin:0 0 10px;font-weight:800;font-stretch:108%}
+p{margin:0;max-width:66ch}.dim{color:var(--dim);font-size:14px}
+button,select,input{font:600 15px Archivo,Helvetica,Arial,sans-serif;min-height:44px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:0 14px;border-radius:0}
+input,select{font-size:16px;width:100%;display:block;margin-top:4px;padding:0 10px}
+button{cursor:pointer}button:hover,button[aria-pressed=true],button.main{background:var(--ink);color:var(--bg)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--t1);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:8px}
+#try{border-top:6px solid var(--ink);margin-top:20px;padding-top:14px}
+#say{margin:12px 0 0;min-height:3em;font-size:17px}
+.top{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px 36px;margin-top:14px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}.stats b{display:block;font-size:clamp(19px,2.3vw,27px);line-height:1.15;font-weight:800;font-variant-numeric:tabular-nums}
+#book{position:relative;font-variant-numeric:tabular-nums}
+.lv{display:grid;grid-template-columns:minmax(0,1fr) 68px minmax(0,1fr);height:23px;align-items:stretch;border-bottom:1px solid var(--line)}
+.lv button{all:unset;text-align:center;font-weight:600;font-size:14px;line-height:22px;cursor:pointer}.lv button:hover{background:var(--ink);color:var(--bg)}.lv button:focus-visible{outline:3px solid var(--t1)}
+.lv div{display:flex;gap:2px;padding:3px 0;overflow:hidden}.lv .b{flex-direction:row-reverse}.lv i{flex:none;height:100%;border-radius:2px;min-width:3px}.lv .me{outline:2px solid var(--ink);outline-offset:-2px}
+.heads{display:grid;grid-template-columns:1fr 68px 1fr;font-size:14px;font-weight:600;padding-bottom:4px}.heads :first-child{text-align:right}.heads :nth-child(2){text-align:center}
+svg{display:block;width:100%;height:220px;touch-action:pan-y}svg text{font:13px Archivo,sans-serif;fill:var(--dim)}
+.tip{position:absolute;z-index:3;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.35;padding:7px 10px;pointer-events:none;display:none;max-width:220px;white-space:pre-line}
+.rel{position:relative}
+.bots{display:grid;margin-top:34px;border-top:6px solid var(--ink);padding-top:14px}
+.bot{display:grid;grid-template-columns:18px minmax(0,1.9fr) minmax(0,.7fr) minmax(0,.7fr) 84px;gap:4px 14px;align-items:center;border-bottom:1px solid var(--line);padding:9px 0}
+.bot>i{width:14px;height:14px;border-radius:3px}.bot span{font-size:14px;color:var(--dim);display:block}.num{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.low{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 44px;margin-top:34px;border-top:6px solid var(--ink);padding-top:14px}
+form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}label{font-size:14px;font-weight:600}form button{grid-column:1/-1}
+ul{list-style:none;margin:0;padding:0}#mine li{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:6px 0}
+#tape{font-variant-numeric:tabular-nums;font-size:15px;height:252px;overflow:hidden}#tape li{border-bottom:1px solid var(--line);padding:4px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}#tape i{flex:none;width:10px;height:10px;border-radius:2px}
+.about{margin-top:34px;border-top:6px solid var(--ink);padding-top:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 36px}.about h2{grid-column:1/-1;margin:0}h3{font-size:17px;margin:0 0 4px}
+@media(max-width:820px){.top,.low,.about{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.stats{grid-template-columns:1fr 1fr}form{grid-template-columns:1fr 1fr}.bot{grid-template-columns:18px minmax(0,1fr) minmax(0,1fr) 84px}.bot .what{grid-column:2/4}.bot .num{grid-row:2;text-align:left}.bot .num:nth-child(3){grid-column:2}.bot .num:nth-child(4){grid-column:3}.bot button{grid-column:4;grid-row:1/3}}
+</style></head><body><main>
+<header><div><p style="margin-bottom:10px"><a href="/work/orderbook" style="color:inherit">Back to Cal Thompson’s site</a></p><h1>Live order book</h1><p>Bots trading one made-up stock through a real C++ matching engine, running in this page.</p></div>
+<div class="bar"><button id="play" class="main">Pause</button><button data-speed="8" aria-pressed="false">Slow</button><button data-speed="40" aria-pressed="true">Normal</button><button data-speed="240" aria-pressed="false">Fast</button><button id="again">New market</button></div></header>
+
+<section id="try"><h2>Try something</h2><div class="bar">
+<button data-do="bad">Bad news</button><button data-do="good">Good news</button><button data-do="makers">Remove market makers</button><button data-do="fund">Big fund sells 5,000</button><button data-do="halt">Halt for an auction</button></div>
+<p id="say" aria-live="polite">Loading the engine.</p></section>
+
+<div class="top"><section class="rel"><div class="heads"><span>Buyers</span><span>Price</span><span>Sellers</span></div><div id="book"></div><p class="dim" style="margin-top:8px">Each block is one order. The one nearest the price is first in line. Select a price to use it in your order.</p><div class="tip" id="tip"></div></section>
+<section><div class="stats"><div><b id="s-price"></b><span class="dim">Price</span></div><div><b id="s-spread"></b><span class="dim">Average spread</span></div><div><b id="s-trades"></b><span class="dim">Trades</span></div><div><b id="s-req"></b><span class="dim">Orders and cancels</span></div></div>
+<div class="rel"><svg id="chart" role="img" aria-label="Price of the stock over time, with its true value"></svg><div class="tip" id="ctip"></div></div>
+<p class="dim" style="margin-top:6px">Solid: market price. Dashed: true value, which only the informed bot can see.</p>
+<div style="margin-top:18px"><h2>Your order</h2><form id="f"><label>Side<select id="side"><option value="0">Buy</option><option value="1">Sell</option></select></label><label>Type<select id="type"><option value="0">Limit</option><option value="1">Market</option></select></label><label>Price<input id="price" type="number" step="0.01" min="0.01" max="10000" inputmode="decimal"></label><label>Shares<input id="qty" type="number" min="1" max="5000" value="100" inputmode="numeric"></label><button class="main" id="send" disabled>Send order</button></form>
+<p id="answer" class="dim" style="margin:10px 0" aria-live="polite">A buy at the best buyers’ price joins the back of the line there.</p><ul id="mine"></ul></div></section></div>
+
+<section class="bots"><h2>Who is trading</h2><div id="bots"></div></section>
+
+<div class="low"><section><h2>Latest trades</h2><ul id="tape"></ul></section><section><h2>How fast is it?</h2><p>The market above is slowed down so that you can follow it. This runs a second copy at full speed on your device.</p><div class="bar" style="margin-top:14px;align-items:center"><button id="bench">Time the engine</button><span id="benchout" class="dim" aria-live="polite"></span></div></section></div>
+
+<section class="about"><h2>What is real here</h2><div><h3>The engine is real</h3><p>It is the same C++ code as the server, compiled to WebAssembly. Every order, cancel, trade and auction on this page goes through it.</p></div><div><h3>The market is made up</h3><p>The bots follow simple rules and the stock does not exist. Their profits say nothing about real trading.</p></div><div><h3>Real data is tested elsewhere</h3><p>The engine was checked against two full Nasdaq days: 10,213,914 rebuilt orders, each with the same fills.</p></div></section>
+</main>
+<script src="/orderbook/engine.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),usd=c=>(c<0?'-$':'$')+(Math.abs(c)/100).toFixed(2),n0=x=>Math.round(x).toLocaleString('en-US');
+const bots=[['Fast market maker','Offers to buy and sell all the time, close to the price'],['Patient market maker','The same with bigger orders, further away'],['Informed trader','Knows the true value and trades when the price is wrong'],['Trend follower','Buys what is rising, sells what is falling'],['Crowd','Many small traders with no view'],['Big fund','Sells in small visible pieces when you ask it to'],['You','The orders you send']];
+let c,sim,seed=1,speed=40,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,d,carry=0,last=0,drawn=0;
+let hist=[],marks=[],tape=[],center=0,watch=null,spread=5,lines=[];
+const MAX=600,EVERY=4;let wait=0;
+const call=(f,r,...a)=>c.ccall(f,r,a.map(()=>'number'),a);
+function step(n){while(n>0){const k=Math.min(n,EVERY-wait);call('sim_step',null,sim,k);n-=k;wait+=k;if(wait===EVERY){wait=0;hist.push([call('sim_mid','number',sim),call('sim_value','number',sim)]);if(hist.length>MAX){hist.shift();marks.forEach(m=>m.i--);marks=marks.filter(m=>m.i>=0)}}}}
+function read(){d=JSON.parse(call('sim_json','string',sim));
+ if(!d.halt&&d.bids[0]&&d.asks[0])spread+=.06*(d.asks[0][0]-d.bids[0][0]-spread);
+ for(const p of d.prints){tape.unshift(p);if(p[4]===7||p[5]===7)marks.push({i:hist.length-1,y:p[1],me:1});if(watch?.kind==='halt'&&p[3]===0){watch.shares+=p[2];watch.at=p[1]}}
+ tape.length=Math.min(tape.length,9);follow()}
+function fresh(s){if(sim)call('sim_free',null,sim);seed=s;sim=call('sim_new','number',seed);hist=[];marks=[];tape=[];watch=null;spread=5;center=0;wait=0;step(1200);read();
+ $('say').textContent='Pick one and watch what the bots do.';if(!$('price').value||s!==1)$('price').value=((d.bids[0]?.[0]??d.mid)/100).toFixed(2);draw()}
+const mark=t=>marks.push({i:hist.length-1,t});
+function follow(){if(!watch)return;const w=watch,say=$('say');
+ if(w.kind==='news'&&Math.abs(d.mid-d.value)<4&&d.trades>w.trades){say.textContent=`The price caught up with the news after ${n0(d.trades-w.trades)} trades. No bot announced it: the informed trader’s orders moved the price.`;watch=null}
+ else if(w.kind==='fund'&&!d.fund){const m=d.mid-w.mid;say.textContent=`The fund is done. The price ${Math.abs(m)<1?'is about where it was':(m<0?'fell ':'rose ')+usd(Math.abs(m))} since it started, and the fund was paid ${usd((d.traders[5][2]-w.cash-(d.traders[5][1])*d.mid+w.pos*w.mid)/5000)} a share on average.`;watch=null}
+ else if(w.kind==='halt'&&!d.halt){say.textContent=w.shares?`Trading is open again. The auction traded ${n0(w.shares)} shares, all at ${usd(w.at)}.`:'Trading is open again. No buyer and seller agreed on a price in the auction.';watch=null}
+ else if(w.kind==='makers'&&d.step>w.step+800){say.textContent=`Without market makers the spread went from ${w.spread.toFixed(1)}¢ to ${spread.toFixed(1)}¢. Everyone else now pays more to trade. Bring them back and watch it close.`;watch=null}}
+const makersOn=()=>d.traders[0][0]||d.traders[1][0];
+const acts={bad(){news(-40)},good(){news(40)},
+ makers(){const on=makersOn();watch=on?{kind:'makers',step:d.step,spread}:null;call('sim_active',null,sim,1,on?0:1);call('sim_active',null,sim,2,on?0:1);mark(on?'Makers out':'Makers back');$('say').textContent=on?'Both market makers have cancelled their orders. Watch the gap between buyers and sellers.':'The market makers are back.'},
+ fund(){if(d.halt)return;watch={kind:'fund',mid:d.mid,cash:d.traders[5][2],pos:d.traders[5][1]};call('sim_fund',null,sim,5000);mark('Fund sells');$('say').textContent='The fund is selling 5,000 shares but shows only a small part at a time. Look for its green blocks among the sellers.'},
+ halt(){watch={kind:'halt',shares:0,at:0};call('sim_halt',null,sim,240);mark('Halt');$('say').textContent='Trading has stopped, but orders still come in. Buyers and sellers can now overlap, and all of them will trade at one price.'}};
+function news(x){watch={kind:'news',trades:d.trades};call('sim_news',null,sim,x);mark(x<0?'Bad news':'Good news');$('say').textContent=`The true value just ${x<0?'fell':'rose'} 40¢. Only the informed trader knows. Watch it trade against everyone whose price is out of date.`}
+document.querySelector('#try .bar').addEventListener('click',e=>{const a=acts[e.target.dataset.do];if(a&&d){a();read();draw();setPlay(true)}});
+
+for(let i=0;i<21;i++){const r=document.createElement('div');r.className='lv';r.innerHTML='<div class="b"></div><button type="button"></button><div class="a"></div>';$('book').append(r);lines.push(r)}
+const side=(list,p,full,s)=>{const l=list.find(x=>x[0]===p);if(!l)return '';let h='';for(let k=0,q=l[2];k<q.length;k+=2)h+=`<i data-t="${q[k]}" data-q="${q[k+1]}" data-n="${k/2+1}" data-s="${s}" class="${q[k]===7?'me':''}" style="width:calc(${(q[k+1]/full*100).toFixed(1)}% - 2px);background:var(--t${q[k]})"></i>`;return h};
+function draw(){
+ const m=Math.round(d.mid);if(Math.abs(m-center)>4)center=m;
+ const near=[...d.bids,...d.asks].filter(l=>Math.abs(l[0]-center)<=10),full=Math.max(700,...near.map(l=>l[1]));
+ lines.forEach((r,i)=>{const p=center+10-i,[b,k,a]=r.children;b.innerHTML=side(d.bids,p,full,'buy');a.innerHTML=side(d.asks,p,full,'sell');if(k.dataset.p!=p){k.dataset.p=p;k.textContent=(p/100).toFixed(2);k.ariaLabel='Use price '+usd(p)}});
+ $('s-price').textContent=usd(d.mid);$('s-spread').textContent=d.halt?'Halted':spread.toFixed(1)+'¢';$('s-trades').textContent=n0(d.trades);$('s-req').textContent=n0(d.requests);
+ if(d.halt&&watch?.kind==='halt')$('say').textContent=`Trading has stopped, but orders still come in. `+(d.auction?`If it reopened now, ${n0(d.auction[1])} shares would trade at ${usd(d.auction[0])}.`:'No buyer and seller overlap yet.');
+ d.traders.forEach((t,i)=>{$('pos'+i).textContent=n0(t[1]);$('pl'+i).textContent=(t[2]<0?'-$':'$')+n0(Math.abs(t[2])/100);const b=$('on'+i);if(b){b.textContent=t[0]?'On':'Off';b.setAttribute('aria-pressed',!!t[0])}});
+ document.querySelector('[data-do=makers]').textContent=makersOn()?'Remove market makers':'Bring back market makers';
+ document.querySelector('[data-do=halt]').disabled=document.querySelector('[data-do=fund]').disabled=!!d.halt;
+ const key=d.mine.map(o=>o[0]).join();if($('mine').dataset.k!==key){$('mine').dataset.k=key;$('mine').innerHTML=d.mine.map(o=>`<li><span></span><button data-id="${o[0]}">Cancel</button></li>`).join('')}
+ d.mine.forEach((o,i)=>{$('mine').children[i].firstChild.textContent=`${o[1]?'Sell':'Buy'} ${n0(o[3])} at ${usd(o[2])}: ${o[4]?n0(o[4])+' shares ahead of you':'first in line'}`});
+ $('tape').innerHTML=tape.map(p=>{const [a,b]=p[3]===0?[p[4],p[5]]:p[3]>0?[p[5],p[4]]:[p[4],p[5]];return `<li><i style="background:var(--t${a})"></i>${bots[a-1][0]} bought ${n0(p[2])} at ${usd(p[1])} from <i style="background:var(--t${b})"></i>${bots[b-1][0]}</li>`}).join('');
+ chart();keep()}
+let hov=null,scale;
+function chart(){const s=$('chart'),W=s.clientWidth,H=220,R=52,B=8;if(!W||hist.length<2)return;
+ let lo=1/0,hi=-1/0;for(const [a,b] of hist){lo=Math.min(lo,a,b);hi=Math.max(hi,a,b)}const pad=Math.max(4,(hi-lo)*.08);lo-=pad;hi+=pad;
+ const x=i=>i/(MAX-1)*(W-R),y=v=>22+(hi-v)/(hi-lo)*(H-22-B);scale={x,W,R};
+ const path=k=>'M'+hist.map((h,i)=>x(i).toFixed(1)+' '+y(h[k]).toFixed(1)).join('L');
+ const size=[1,2,5,10,20,50,100,200,500,1000].find(z=>(hi-lo)/z<=6)||2000;let g='';for(let v=Math.ceil(lo/size)*size;v<=hi;v+=size)g+=`<path d="M0 ${y(v)}H${W-R}" stroke="var(--line)"/><text x="${W-R+6}" y="${y(v)+4}">${(v/100).toFixed(2)}</text>`;
+ let end=-99;for(const m of marks){if(m.me)continue;const px=x(m.i);g+=`<path d="M${px} 18V${H-B}" stroke="var(--dim)"/>`;const wd=m.t.length*7,at=Math.min(px,W-wd);if(at>end){g+=`<text x="${at}" y="12">${m.t}</text>`;end=at+wd+8}}
+ g+=`<path d="${path(1)}" fill="none" stroke="var(--dim)" stroke-width="2" stroke-dasharray="3 4"/><path d="${path(0)}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>`;
+ for(const m of marks)if(m.me)g+=`<circle cx="${x(m.i)}" cy="${y(m.y)}" r="5" fill="var(--t7)" stroke="var(--bg)" stroke-width="2"/>`;
+ const t=$('ctip');if(hov!==null){const i=Math.max(0,Math.min(hist.length-1,Math.round(hov/(W-R)*(MAX-1)))),px=x(i);g+=`<path d="M${px} 18V${H-B}" stroke="var(--ink)"/><circle cx="${px}" cy="${y(hist[i][0])}" r="4" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/>`;t.textContent=`${usd(hist[i][0])} market price\n${usd(hist[i][1])} true value`;t.style.display='block';t.style.left=Math.max(0,Math.min(W-190,px+12))+'px';t.style.top='30px'}else t.style.display='none';
+ s.innerHTML=g}
+$('chart').addEventListener('pointermove',e=>{hov=e.clientX-$('chart').getBoundingClientRect().left;chart()});
+$('chart').addEventListener('pointerleave',()=>{hov=null;chart()});
+const tip=$('tip');let at=null;
+function showTip(){if(!at)return;const el=document.elementFromPoint(at.x,at.y);if(!el?.dataset?.t||!$('book').contains(el)){tip.style.display='none';return}
+ const o=el.dataset,box=$('book').parentElement.getBoundingClientRect(),p=+o.n;tip.textContent=`${bots[o.t-1][0]}\n${o.s==='buy'?'Buying':'Selling'} ${o.q}, ${p===1?'first in line':'number '+p+' in line'}`;tip.style.display='block';tip.style.left=Math.max(0,Math.min(box.width-200,at.x-box.left+12))+'px';tip.style.top=at.y-box.top+16+'px'}
+$('book').addEventListener('pointermove',e=>{at={x:e.clientX,y:e.clientY};showTip()});$('book').addEventListener('pointerleave',()=>{at=null;tip.style.display='none'});
+$('book').addEventListener('click',e=>{if(e.target.dataset.p){$('type').value='0';$('price').disabled=false;$('price').value=(e.target.dataset.p/100).toFixed(2);$('answer').textContent=`Price set to ${usd(+e.target.dataset.p)}. Now press Send order.`;keep()}});
+
+$('bots').innerHTML='<div class="bot dim"><i></i><div class="what">Trader</div><div class="num">Shares held</div><div class="num">Profit</div><div></div></div>'+bots.map(([n,w],i)=>`<div class="bot"><i style="background:var(--t${i+1})"></i><div class="what"><b>${n}</b><span>${w}</span></div><div class="num" id="pos${i}"></div><div class="num" id="pl${i}"></div>${i<5?`<button id="on${i}" data-bot="${i+1}" aria-label="${n}"></button>`:'<div></div>'}</div>`).join('');
+$('bots').addEventListener('click',e=>{const t=+e.target.dataset.bot;if(!t||!d)return;call('sim_active',null,sim,t,d.traders[t-1][0]?0:1);if(t<3)watch=null;read();draw()});
+$('f').addEventListener('submit',e=>{e.preventDefault();if(!d)return;const sell=+$('side').value,mk=+$('type').value,p=Math.round($('price').value*100),q=Math.floor($('qty').value);if(!(q>0&&q<=5000)||(!mk&&!(p>0&&p<=1e6))){$('answer').textContent='Enter a price and between 1 and 5,000 shares.';return}
+ const [ok,filled,rest]=JSON.parse(call('sim_place','string',sim,sell,mk,p,q));
+ $('answer').textContent=!ok?(d.halt?'Not accepted while trading is stopped.':'The engine rejected that order.'):[filled?`${n0(filled)} traded at once.`:'',rest?`${n0(rest)} waiting at ${usd(p)}.`:'',!rest&&filled<q?`${n0(q-filled)} cancelled: nobody left to trade with.`:''].join(' ');
+ read();draw()});
+$('type').addEventListener('change',()=>{$('price').disabled=$('type').value==='1';keep()});
+$('mine').addEventListener('click',e=>{const id=+e.target.dataset.id;if(!id)return;$('answer').textContent=call('sim_cancel','number',sim,id)?'Order cancelled.':'Too late: it already traded.';read();draw()});
+$('again').addEventListener('click',()=>{if(c)fresh(seed+1)});
+function setPlay(p){playing=p;$('play').textContent=p?'Pause':'Play'}
+$('play').addEventListener('click',()=>{setPlay(!playing);keep()});
+const speeds=[...document.querySelectorAll('[data-speed]')];function setSpeed(v){speed=v;speeds.forEach(b=>b.setAttribute('aria-pressed',+b.dataset.speed===v))}
+speeds.forEach(b=>b.addEventListener('click',()=>{setSpeed(+b.dataset.speed);setPlay(true);keep()}));
+$('bench').addEventListener('click',()=>{if(!c)return;const s=call('sim_new','number',99),r=call('sim_requests','number',s),t=performance.now();while(performance.now()-t<300)call('sim_step',null,s,5000);const v=(call('sim_requests','number',s)-r)/(performance.now()-t)*1000;call('sim_free',null,s);$('benchout').textContent=`${(v/1e6).toFixed(1)} million orders and cancels a second, including the bots’ decisions.`});
+const ids=['side','type','price','qty'];['price','qty','side'].forEach(i=>$(i).addEventListener('input',()=>keep()));
+function keep(){window.claude?.hot?.snapshot?.(()=>({seed,speed,playing,form:ids.map(i=>$(i).value)}))}
+function frame(t){const dt=Math.min(.1,(t-last)/1000);last=t;if(playing){carry+=dt*speed;const k=Math.floor(carry);carry-=k;if(k)step(k);if(t-drawn>70){drawn=t;read();draw();showTip()}}requestAnimationFrame(frame)}
+const boot=async h=>{try{c=await createEngine()}catch(e){$('say').textContent='The engine could not start in this browser. It needs WebAssembly.';return}
+ h?.form?.forEach((v,i)=>$(ids[i]).value=v);$('price').disabled=$('type').value==='1';if(h?.speed)setSpeed(h.speed);setPlay(h?.playing??playing);fresh(h?.seed||1);$('send').disabled=false;new ResizeObserver(()=>chart()).observe($('chart'));requestAnimationFrame(t=>{last=t;frame(t)})};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script></body></html>
