@@ -30,7 +30,7 @@ export default function HomeBands() {
         <header className="wrap top">
           <div className="intro">
             <h1 tabIndex={-1}>Cal Thompson</h1>
-            <p>I build fast software and check that it is right. I study computer science and math at Bowdoin College and join IBM as a software developer in August 2027. Below, simulated traders use my C++ matching engine, live in your browser.</p>
+            <p>I build fast software and check that it is right. I study computer science and math at Bowdoin College and interned at IBM in summer 2026. Below, simulated traders use my C++ matching engine, live in your browser.</p>
           </div>
           <nav aria-label="Main">
             <a href="#work">Work</a><a href="#experience">Experience</a><a href="#about" className="wide">About</a>
@@ -62,7 +62,7 @@ export default function HomeBands() {
         <Day />
       </Band>
 
-      <Band id="experience" tone="white" title="IBM, summer 2026" intro={<>Software developer intern on Guardium Data Protection, which companies use to keep a record of who touched their data. I built the check that finds files lost between export and ingestion, and a dashboard for the health of the long-term store. Both shipped in the Q4 2026 release. <b>I return full-time in August 2027.</b></>}>
+      <Band id="experience" tone="white" title="IBM, summer 2026" intro={<>Software developer intern on Guardium Data Protection, which companies use to keep a record of who touched their data. I built the check that finds files lost between export and ingestion, and a dashboard for the health of the long-term store. Both shipped in the Q4 2026 release.</>}>
         <Collectors />
       </Band>
 
